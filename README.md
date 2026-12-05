@@ -25,7 +25,22 @@ A command-line tool for analyzing hosts on a network using various scanning tech
 git clone https://github.com/<your-github-username>/network-scanner.git
 cd network-scanner
 ```
+ Create a virtual environment
 
+Open the terminal with Ctrl+` and run:
+
+Windows (PowerShell):
+
+* powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+
+If PowerShell blocks the script, run Set-ExecutionPolicy -Scope CurrentUser RemoteSigned once, then try again.
+* Linux / macOS:
+
+bash
+python3 -m venv .venv
+source .venv/bin/activate
 2. **Install Dependencies**:
 
 ```bash
