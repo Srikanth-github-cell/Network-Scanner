@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network Scanner Dashboard</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--text:#1c2330;--muted:#667085;--border:#e3e6ec;
+  --accent:#2563eb;--accent-text:#fff;--hover:#f0f3f9;
+  --none:#98a2b3;--low:#2e9e6b;--medium:#d98a00;--high:#d92d20;
+  --high-bg:#fdecea;--medium-bg:#fff4dc;--low-bg:#e5f6ee;--none-bg:#eef0f4;
+  --new:#7c3aed;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1420;--card:#171d2c;--text:#e6e9f0;--muted:#97a1b5;--border:#27304a;
+  --accent:#4f8cff;--accent-text:#0b1020;--hover:#1e2639;
+  --high-bg:#3a1a1a;--medium-bg:#3a2f12;--low-bg:#12332a;--none-bg:#222a3d;--new:#a78bfa;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 24px;border-bottom:1px solid var(--border);background:var(--card)}
+h1{font-size:18px;margin:0}
+h2{font-size:13px;margin:0 0 12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{padding:2px 10px;border-radius:99px;font-size:12px;background:var(--none-bg);color:var(--muted)}
+.badge.ok{background:var(--low-bg);color:var(--low)}
+.badge.warn{background:var(--medium-bg);color:var(--medium)}
+main{display:grid;grid-template-columns:260px 1fr;gap:16px;padding:16px 24px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:12px}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+form{display:grid;grid-template-columns:2fr 1.2fr 1.5fr .8fr auto;gap:10px;align-items:end}
+@media(max-width:1100px){form{grid-template-columns:1fr 1fr}}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+input,select,button{font:inherit;color:var(--text)}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+button{padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);cursor:pointer}
+button:hover{background:var(--hover)}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+button.primary:disabled{opacity:.5;cursor:not-allowed}
+button.danger{color:var(--high)}
+.err{color:var(--high);margin-top:8px;min-height:1em}
+.progress{height:8px;background:var(--none-bg);border-radius:99px;overflow:hidden;margin:8px 0}
+.progress>div{height:100%;background:var(--accent);width:0;transition:width .3s}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat .n{font-size:28px;font-weight:700;line-height:1.1}
+.stat .l{color:var(--muted);font-size:12px}
+.stat.high .n{color:var(--high)}.stat.new .n{color:var(--new)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.bar-row{display:grid;grid-template-columns:110px 1fr 28px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.bar{height:10px;background:var(--none-bg);border-radius:99px;overflow:hidden}
+.bar>div{height:100%;background:var(--accent);border-radius:99px}
+.donut-wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.legend div{display:flex;align-items:center;gap:8px;margin:4px 0}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input{max-width:240px}.toolbar select{max-width:150px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+th{font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+th:hover{color:var(--text)}
+tr.host{cursor:pointer}tr.host:hover{background:var(--hover)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.pill{padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.none{background:var(--none-bg);color:var(--none)}.pill.low{background:var(--low-bg);color:var(--low)}
+.pill.medium{background:var(--medium-bg);color:var(--medium)}.pill.high{background:var(--high-bg);color:var(--high)}
+.pill.new{background:var(--new);color:#fff}
+.detail td{background:var(--bg);white-space:normal}
+.detail table th{cursor:default}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.hist li:hover{background:var(--hover)}.hist li.active{border-color:var(--accent)}
+.hist small{color:var(--muted);display:block}
+.muted{color:var(--muted)}
+.empty{padding:32px;text-align:center;color:var(--muted)}
+.diff{background:var(--medium-bg);border-radius:8px;padding:8px 12px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛰️ Network Scanner Dashboard</h1>
+  <div class="badges" id="badges"></div>
+</header>
+<main>
+  <aside class="card">
+    <h2>Scan history</h2>
+    <ul class="hist" id="history"></ul>
+    <div class="empty" id="historyEmpty" hidden>No scans yet</div>
+  </aside>
+
+  <div class="stack">
+    <section class="card">
+      <h2>New scan</h2>
+      <form id="scanForm">
+        <div><label for="target">Target (IP or CIDR)</label><input id="target" placeholder="192.168.1.0/24" required></div>
+        <div><label for="portMode">Ports</label>
+          <select id="portMode">
+            <option value="common">Common (25 ports)</option>
+            <option value="top1024">Ports 1–1024</option>
+            <option value="custom">Custom…</option>
+            <option value="none">Host discovery only</option>
+          </select></div>
+        <div><label for="ports">Custom ports</label><input id="ports" placeholder="22,80,8000-8100" disabled></div>
+        <div><label for="timeout">Timeout (s)</label><input id="timeout" type="number" min="0.2" max="10" step="0.1" value="1"></div>
+        <button class="primary" id="startBtn" type="submit">Start scan</button>
+      </form>
+      <div class="err" id="formErr" role="alert"></div>
+    </section>
+
+    <section class="card" id="progressCard" hidden>
+      <div class="row"><strong id="progressLabel">Scanning…</strong>
+        <button class="danger" id="cancelBtn" type="button">Cancel</button></div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="muted" id="progressSub"></div>
+    </section>
+
+    <div id="results">
+      <div class="card empty">Start a scan or pick one from the history.</div>
+    </div>
+  </div>
+</main>
+
+<footer style="text-align:center;color:var(--muted);padding:16px;font-size:12px">Network Scanner by Srikanth · based on the original work of Shawn Michael A. Sudaria · MIT License</footer>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const RISK_COLORS = {none:"var(--none)", low:"var(--low)", medium:"var(--medium)", high:"var(--high)"};
+let current = null;        // scan currently shown
+let pollTimer = null;
+let sortKey = "ip", sortDir = 1;
+let expanded = new Set();
+let filters = {q:"", risk:"all", onlyNew:false};
+let activeId = null;
+
+// ---------- helpers (everything from the network is untrusted -> textContent only)
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+function ipNum(ip){return ip.split(".").reduce((a,b)=>a*256+(+b),0)}
+async function api(path, opts = {}) {
+  const r = await fetch(path, {headers:{"Content-Type":"application/json"}, ...opts});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+function fmtTime(iso){return iso ? new Date(iso).toLocaleString() : ""}
+const pill = (risk) => el("span", {class:`pill ${risk}`, text:risk});
+
+// ---------- environment badges
+async function loadInfo() {
+  const i = await api("/api/info");
+  $("badges").replaceChildren(
+    el("span", {class:"badge", text:i.platform}),
+    el("span", {class:"badge " + (i.root ? "ok" : "warn"),
+      text: i.root ? "Privileged: raw ARP enabled" : "Unprivileged: ping + TCP + ARP cache"}),
+    el("span", {class:"badge " + (i.scapy ? "ok" : ""), text: i.scapy ? "scapy installed" : "scapy not installed"}));
+  if (!$("target").value && i.suggested_target) $("target").value = i.suggested_target;
+}
+
+// ---------- history
+async function loadHistory() {
+  const list = await api("/api/scans");
+  const ul = $("history");
+  ul.replaceChildren();
+  $("historyEmpty").hidden = list.length > 0;
+  for (const s of list) {
+    const li = el("li", {class: s.id === activeId ? "active" : "", onclick: () => openScan(s.id)},
+      el("div", {class:"row"},
+        el("span", {class:"mono", text:s.target}),
+        el("span", {class:"muted", text:`${s.summary?.hosts_up ?? 0} up`})),
+      el("small", {text: `${fmtTime(s.started)} · ${s.status}`}));
+    ul.append(li);
+  }
+}
+
+// ---------- scan lifecycle
+$("portMode").addEventListener("change", () => {
+  $("ports").disabled = $("portMode").value !== "custom";
+  if (!$("ports").disabled) $("ports").focus();
+});
+$("scanForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("formErr").textContent = "";
+  try {
+    const r = await api("/api/scans", {method:"POST", body: JSON.stringify({
+      target: $("target").value, port_mode: $("portMode").value,
+      ports: $("ports").value, timeout: +$("timeout").value})});
+    expanded.clear();
+    openScan(r.id);
+  } catch (err) { $("formErr").textContent = err.message; }
+});
+$("cancelBtn").addEventListener("click", () => {
+  if (current) api(`/api/scans/${current.id}/cancel`, {method:"POST", body:"{}"}).catch(()=>{});
+});
+
+async function openScan(id) {
+  clearTimeout(pollTimer);
+  activeId = id;
+  try { current = await api(`/api/scans/${id}`); }
+  catch (err) { $("formErr").textContent = err.message; return; }
+  if (current.status === "running" && document.activeElement === $("q")) { renderProgress(); renderHosts(); }
+  else render();
+  loadHistory();
+  if (current.status === "running") pollTimer = setTimeout(() => openScan(id), 1000);
+}
+
+const PHASES = {discovery:"Discovering hosts", ports:"Scanning ports", names:"Resolving hostnames"};
+function renderProgress() {
+  const running = current && current.status === "running";
+  $("progressCard").hidden = !running;
+  $("startBtn").disabled = running;
+  if (!running) return;
+  $("progressLabel").textContent = PHASES[current.phase] || "Scanning…";
+  const pct = current.total ? Math.round(100 * current.done / current.total) : 0;
+  $("progressBar").style.width = pct + "%";
+  $("progressSub").textContent =
+    `${current.done} / ${current.total} (${pct}%) · ${current.summary.hosts_up} hosts found so far`;
+}
+
+// ---------- results
+function statCard(n, label, cls = "") {
+  return el("div", {class:`card stat ${cls}`}, el("div", {class:"n", text:String(n)}), el("div", {class:"l", text:label}));
+}
+function barChart(items) {
+  const wrap = el("div");
+  if (!items.length) return el("div", {class:"muted", text:"No open ports found"});
+  const max = Math.max(...items.map(i => i.count));
+  for (const i of items) {
+    wrap.append(el("div", {class:"bar-row"},
+      el("span", {class:"mono", text:`${i.port} ${i.service}`}),
+      el("div", {class:"bar"}, el("div", {style:`width:${100*i.count/max}%`})),
+      el("span", {text:String(i.count)})));
+  }
+  return wrap;
+}
+function donut(counts) {
+  const entries = Object.entries(counts).filter(([, v]) => v > 0);
+  const total = entries.reduce((a, [, v]) => a + v, 0);
+  const wrap = el("div", {class:"donut-wrap"});
+  if (!total) return el("div", {class:"muted", text:"No hosts"});
+  const NS = "http://www.w3.org/2000/svg", R = 40, C = 2 * Math.PI * R;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("width", "120"); svg.setAttribute("height", "120");
+  let offset = 0;
+  for (const [risk, v] of entries) {
+    const len = C * v / total;
+    const c = document.createElementNS(NS, "circle");
+    for (const [k, val] of Object.entries({cx:50, cy:50, r:R, fill:"none", "stroke-width":16,
+        stroke:RISK_COLORS[risk], "stroke-dasharray":`${len} ${C - len}`,
+        "stroke-dashoffset":-offset, transform:"rotate(-90 50 50)"})) c.setAttribute(k, val);
+    svg.append(c); offset += len;
+  }
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", 50); t.setAttribute("y", 55); t.setAttribute("text-anchor", "middle");
+  t.setAttribute("fill", "currentColor"); t.setAttribute("font-size", "18"); t.setAttribute("font-weight", "700");
+  t.textContent = total; svg.append(t);
+  const legend = el("div", {class:"legend"});
+  for (const risk of ["high", "medium", "low", "none"])
+    legend.append(el("div", {}, el("span", {class:"dot", style:`background:${RISK_COLORS[risk]}`}),
+      `${risk}: ${counts[risk] || 0}`));
+  wrap.append(svg, legend);
+  return wrap;
+}
+
+function filteredHosts() {
+  const q = filters.q.trim().toLowerCase();
+  const rows = current.hosts.filter(h =>
+    (filters.risk === "all" || h.risk === filters.risk) &&
+    (!filters.onlyNew || h.is_new) &&
+    (!q || [h.ip, h.hostname, h.mac, ...h.open_ports.map(p => `${p.port} ${p.service} ${p.banner}`)]
+      .join(" ").toLowerCase().includes(q)));
+  const val = {
+    ip: h => ipNum(h.ip), hostname: h => h.hostname.toLowerCase(), mac: h => h.mac,
+    latency: h => h.latency_ms ?? 1e9, ports: h => h.open_ports.length,
+    risk: h => ({none:0, low:1, medium:2, high:3})[h.risk]}[sortKey];
+  return rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * sortDir);
+}
+
+function hostTable() {
+  const cols = [["ip","IP address"],["hostname","Hostname"],["mac","MAC"],["latency","Latency"],["ports","Open ports"],["risk","Risk"]];
+  const thead = el("tr", {}, ...cols.map(([k, label]) =>
+    el("th", {text: label + (sortKey === k ? (sortDir > 0 ? " ▲" : " ▼") : ""), onclick: () => {
+      sortDir = sortKey === k ? -sortDir : 1; sortKey = k; renderHosts(); }})));
+  const tbody = el("tbody");
+  const rows = filteredHosts();
+  for (const h of rows) {
+    const open = expanded.has(h.ip);
+    tbody.append(el("tr", {class:"host", onclick: () => {
+      open ? expanded.delete(h.ip) : expanded.add(h.ip); renderHosts(); }},
+      el("td", {class:"mono"}, `${open ? "▾" : "▸"} ${h.ip} `, h.is_new ? el("span", {class:"pill new", text:"NEW"}) : null),
+      el("td", {text:h.hostname || "—"}),
+      el("td", {class:"mono", text:h.mac || "—"}),
+      el("td", {text:h.latency_ms != null ? `${h.latency_ms} ms` : "—"}),
+      el("td", {text:h.open_ports.map(p => p.port).join(", ") || "—"}),
+      el("td", {}, pill(h.risk))));
+    if (open) {
+      const inner = h.open_ports.length
+        ? el("table", {}, el("thead", {}, el("tr", {}, ...["Port","Service","Banner","Risk","Note"].map(t => el("th", {text:t})))),
+            el("tbody", {}, ...h.open_ports.map(p => el("tr", {},
+              el("td", {class:"mono", text:p.port}), el("td", {text:p.service}),
+              el("td", {class:"mono", text:p.banner || "—"}), el("td", {}, pill(p.risk)),
+              el("td", {text:p.note || ""})))))
+        : el("div", {class:"muted", text:`No open ports found. Detected via ${h.method.toUpperCase()}.`});
+      tbody.append(el("tr", {class:"detail"}, el("td", {colspan:6}, inner)));
+    }
+  }
+  if (!rows.length) tbody.append(el("tr", {}, el("td", {colspan:6, class:"empty", text:"No hosts match"})));
+  return el("div", {class:"table-wrap"}, el("table", {}, el("thead", {}, thead), tbody));
+}
+
+function renderHosts() {
+  const holder = $("hostsHolder");
+  if (holder) holder.replaceChildren(hostTable());
+}
+
+function render() {
+  renderProgress();
+  const s = current, sum = s.summary;
+  const res = $("results");
+  res.replaceChildren();
+  const newCount = s.diff ? s.diff.new_hosts.length : 0;
+
+  res.append(el("div", {class:"stack"},
+    el("div", {class:"stats"},
+      statCard(sum.hosts_up, "Hosts up"),
+      statCard(sum.open_ports, "Open ports"),
+      statCard(sum.risk_counts.high, "High-risk hosts", sum.risk_counts.high ? "high" : ""),
+      s.diff ? statCard(newCount, "New since last scan", newCount ? "new" : "") : null,
+      statCard(s.status === "running" ? "…" : `${s.duration_s ?? 0}s`, "Duration")),
+    s.status === "error" ? el("div", {class:"card err", text:"Scan failed: " + s.error}) : null,
+    s.status === "cancelled" ? el("div", {class:"card muted", text:"Scan was cancelled — showing partial results."}) : null,
+    s.diff && (s.diff.new_hosts.length || s.diff.gone_hosts.length || Object.keys(s.diff.new_ports).length)
+      ? el("div", {class:"diff"},
+          el("strong", {text:`Changes since ${fmtTime(s.diff.against_started)}: `}),
+          [s.diff.new_hosts.length ? `${s.diff.new_hosts.length} new host(s) (${s.diff.new_hosts.join(", ")})` : "",
+           s.diff.gone_hosts.length ? `${s.diff.gone_hosts.length} no longer seen (${s.diff.gone_hosts.join(", ")})` : "",
+           ...Object.entries(s.diff.new_ports).map(([ip, p]) => `${ip} newly open: ${p.join(", ")}`)]
+            .filter(Boolean).join(" · "))
+      : null,
+    el("div", {class:"grid2"},
+      el("section", {class:"card"}, el("h2", {text:"Most common open ports"}), barChart(sum.top_ports)),
+      el("section", {class:"card"}, el("h2", {text:"Hosts by risk level"}), donut(sum.risk_counts))),
+    el("section", {class:"card"},
+      el("div", {class:"row"}, el("h2", {text:`Hosts on ${s.target}`}),
+        el("div", {class:"toolbar"},
+          el("a", {href:`/api/scans/${s.id}/export.csv`}, el("button", {type:"button", text:"Export CSV"})),
+          el("a", {href:`/api/scans/${s.id}/export.json`}, el("button", {type:"button", text:"Export JSON"})),
+          s.status !== "running" ? el("button", {class:"danger", type:"button", text:"Delete", onclick: async () => {
+            if (!confirm("Delete this scan?")) return;
+            await api(`/api/scans/${s.id}`, {method:"DELETE"}); current = null; activeId = null;
+            $("results").replaceChildren(el("div", {class:"card empty", text:"Scan deleted."})); loadHistory();
+          }}) : null)),
+      el("div", {class:"toolbar"},
+        el("input", {id:"q", type:"search", placeholder:"Search IP, host, MAC, service…", value:filters.q,
+          oninput: (e) => { filters.q = e.target.value; renderHosts(); }}),
+        (() => { const sel = el("select", {onchange: (e) => { filters.risk = e.target.value; renderHosts(); }},
+            ...["all","high","medium","low","none"].map(r => el("option", {value:r, text: r === "all" ? "All risks" : r, selected: filters.risk === r})));
+          return sel; })(),
+        s.diff ? el("label", {style:"display:flex;gap:6px;align-items:center;margin:0"},
+          el("input", {type:"checkbox", style:"width:auto", checked:filters.onlyNew,
+            onchange: (e) => { filters.onlyNew = e.target.checked; renderHosts(); }}), "New only") : null),
+      el("div", {id:"hostsHolder"}, hostTable()))));
+}
+
+loadInfo();
+loadHistory();
+</script>
+</body>
+</html>
